@@ -1,0 +1,6 @@
+# Haas エンジン用（VOICE_ENGINE=haas）。README の「Haas を使う前提」参照
+# torch は 2.11.0 固定（スマート アプリ コントロールが有効なWindowsでは 2.12 以降がブロックされるため）
+torch==2.11.0
+safetensors>=0.5
+sentencepiece>=0.2
+soundfile>=0.12

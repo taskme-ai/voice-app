@@ -1,0 +1,22 @@
+# Python仮想環境（requirements.txtから再生成できるため履歴に含めない）
+.venv/
+
+# 音声モデル（サイズが大きい。Vosk公式から再取得できるため履歴に含めない）
+models/
+
+# Pythonキャッシュ
+__pycache__/
+*.pyc
+
+# 実行時ログ
+voice.log
+voice.log.old
+
+# 二重起動時に「バーを出して」と伝える一時ファイル
+.show_request
+
+# Claude Code のローカル設定（個人/マシン依存）
+.claude/settings.local.json
+
+# 計測用の肉声（2026-12-18。計測が終わったら消してよい）
+test_audio/

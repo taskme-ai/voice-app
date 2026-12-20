@@ -1,0 +1,6 @@
+faster-whisper
+sounddevice
+pyperclip
+keyboard
+numpy
+vosk

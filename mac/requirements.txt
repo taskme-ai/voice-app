@@ -1,0 +1,15 @@
+faster-whisper
+sounddevice
+pyperclip
+pynput
+numpy
+vosk
+pyobjc-framework-Cocoa
+pyobjc-framework-ApplicationServices
+
+torch>=2.5
+safetensors>=0.5
+sentencepiece>=0.2
+soundfile>=0.12
+scipy>=1.11
+numpy>=1.26
