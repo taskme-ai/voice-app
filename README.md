@@ -16,7 +16,8 @@
 | **ハンズフリー（通常）** | デスクトップの「音声入力」アイコンをダブルクリック | 画面右上に小さなバー。「ボイス」で開始、話して「エンター」でEnter、「ストップ」で待機へ |
 | ハンズフリー（デバッグ用） | `run_handsfree.bat` | 上と同じ動作。黒い窓に動作ログが出る |
 | ホットキー | `run.bat` | キーを押して録音、もう一度押して停止→貼り付け |
-| ハンズフリー（Haas試用） | `run_haas.bat`（デスクトップにアイコンを作る場合は、自分で `run_haas.bat` のショートカットを作る） | 操作は通常と同じ。文字起こしだけ Haas。使用中のエンジンはバーの「▼」で確認 |
+
+文字起こしは **Haas-ja-v1.5**（日本語専用・速い）が標準です。Haas が使えないときは、自動で Whisper に切り替わります。
 
 ---
 
@@ -67,38 +68,35 @@ https://github.com/taskme-ai/voice-app
    ```
    python -m venv .venv
    .venv\Scripts\python.exe -m pip install -r requirements.txt
+   .venv\Scripts\python.exe -m pip install -r requirements-haas.txt
    ```
+   2行目は Haas 用の部品（PyTorch 2.11.0 固定。上げないこと。理由は「設定」の注記）
 4. **モデル**
 
    | モデル | 必須？ | 入れ方 |
    |---|---|---|
-   | Vosk 日本語モデル（small-ja-0.22） | 必須 | 手動。https://alphacephei.com/vosk/models/vosk-model-small-ja-0.22.zip を、`models\vosk-model-small-ja-0.22\` になるよう解凍する |
-   | Whisper large-v3-turbo（faster-whisper用の変換版） | 必須 | 自動。初回起動時にダウンロードされる（2回目以降は通信しない） |
-   | Haas-ja-v1.5（4bit版） | 任意（速さ重視） | 手動。下の「Haas を使う場合（Windows）」 |
+   | Vosk 日本語モデル（small-ja-0.22） | 必須（合図の聞き取り） | 手動。https://alphacephei.com/vosk/models/vosk-model-small-ja-0.22.zip を、`models\vosk-model-small-ja-0.22\` になるよう解凍する |
+   | Haas-ja-v1.5（4bit版） | 必須（文字起こしの標準） | 手動。下の「Haas の入れ方（Windows）」 |
+   | Whisper large-v3-turbo（faster-whisper用の変換版） | 予備（Haas が使えないとき） | 自動。Haas が使えなかったときだけダウンロードされる（約1.6GB） |
    | Whisper small | ホットキー（`run.bat`）を使うときだけ | 自動。初回起動時にダウンロードされる |
 
-5. **起動**：次でデスクトップに「音声入力」アイコンを作り、ダブルクリックする。画面右上のバーが「待機中」になれば完了（文字起こしは Whisper）
+5. **起動**：次でデスクトップに「音声入力」アイコンを作り、ダブルクリックする。画面右上のバーが「待機中」になれば完了。文字起こしは Haas で、使用中のエンジンはバーの「▼」で確認できる（Haas が読み込めなければ自動で Whisper に切り替わる）
    ```
    powershell -ExecutionPolicy Bypass -File create_shortcut.ps1
    ```
    ログを見ながら確かめたいときは `run_handsfree.bat` で起動する（黒い窓と `voice.log` にログが出る）。
 
-### Haas を使う場合（Windows）
+### Haas の入れ方（Windows）
 
-1. 部品を追加する（PyTorch は 2.11.0 固定）
-   ```
-   .venv\Scripts\python.exe -m pip install -r requirements-haas.txt
-   ```
-2. 配布元から Haas のファイルを取得する。既定の置き場所は `C:\AI\models\haas-ja\v15`
+1. 配布元から Haas のファイルを取得する。既定の置き場所は `C:\AI\models\haas-ja\v15`
    ```
    .venv\Scripts\python.exe -c "from huggingface_hub import hf_hub_download as d; [d('StudioYebisu-ship-it/Haas-ja-v1.5-Ternary-4bit', f, local_dir=r'C:\AI\models\haas-ja\v15') for f in ['haas.py','packing.py','fetch_data.py','LICENSE','NOTICE','output/haas-ja-q4.safetensors']]"
    ```
-3. 重みファイルの SHA-256 を照合する。表示された値が `559901173f1b651fea2d6c776d3eef2b1b69a857b7a31cb7043a38c05c62443f` と一致しなければ使わない
+2. 重みファイルの SHA-256 を照合する。表示された値が `559901173f1b651fea2d6c776d3eef2b1b69a857b7a31cb7043a38c05c62443f` と一致しなければ使わない
    ```
    certutil -hashfile C:\AI\models\haas-ja\v15\output\haas-ja-q4.safetensors SHA256
    ```
-4. 別の場所に置いた場合は、`run_haas.bat` の `set VOICE_ENGINE=haas` の次の行に `set HAAS_DIR=<置いたフォルダ>` を足す
-5. `run_haas.bat` をダブルクリックして起動する。読み込めなければ自動で Whisper に戻る。使用中のエンジンはバーの「▼」で確認できる
+3. 別の場所に置いた場合は、`voice_handsfree.py` 上部の `HAAS_DIR` の `C:\AI\models\haas-ja\v15` を、置いたフォルダに書き換える
 
 ---
 
@@ -173,7 +171,7 @@ https://github.com/taskme-ai/voice-app
 | `SEG_MIN_SEC` / `SEG_MAX_SEC` | `25` / `29` | 先行文字起こしの区切り位置（下の「速度について」参照） |
 | `INPUT_DEVICE` | `None` | 使うマイクを固定したいとき番号を指定 |
 | `PREFERRED_MIC_WORDS` | スマート・サウンド 等 | 起動時に優先するマイクの名前（部分一致） |
-| `ENGINE`（環境変数 `VOICE_ENGINE`） | `whisper` | 文字起こしエンジン。`haas` で Haas-ja-v1.5（StudioYebisu さんの4bit版）を使う（失敗時は自動で Whisper に戻る） |
+| `ENGINE`（環境変数 `VOICE_ENGINE`） | `haas` | 文字起こしエンジン。Haas-ja-v1.5（StudioYebisu さんの4bit版）を使う（失敗時は自動で Whisper に戻る）。`whisper` にすると最初から Whisper を使う |
 | `HAAS_DIR` / `HAAS_DEVICE` / `HAAS_THREADS` | `C:\AI\models\haas-ja\v15` / `cpu` / `4` | Haas の置き場所・計算装置・CPU数（環境変数でも指定可） |
 
 > **Haas の入れ方**: 配布元 `huggingface.co/StudioYebisu-ship-it/Haas-ja-v1.5-Ternary-4bit` から
@@ -190,6 +188,9 @@ https://github.com/taskme-ai/voice-app
 > 誤変換の追加辞書は `haas_corrections.json`（任意）。
 
 ## 速度について（2026-09-11 実測）
+
+> この章は **Whisper を使う場合**（Haas が使えず切り替わったとき、または `VOICE_ENGINE=whisper` のとき）の話です。
+> 標準の Haas は30秒のコマに縛られません。
 
 **待ち時間は「話した長さ」ではなく「30秒のコマ何個分か」で決まります。**
 Whisperは音声を30秒単位でしか処理できず、5秒の音声も残りを空白で埋めて
@@ -227,7 +228,7 @@ Whisperは音声を30秒単位でしか処理できず、5秒の音声も残り�
 
 ## 仕組み（すべて無料 / ローカル）
 
-- 本文の文字起こし: faster-whisper（OpenAI Whisper のCPU高速版／オフライン）
+- 本文の文字起こし: Haas-ja-v1.5（標準・日本語専用／オフライン）。予備に faster-whisper（OpenAI Whisper のCPU高速版／オフライン）
 - 合言葉・コマンド検知（フェーズ2）: Vosk（軽量・常時待機向け／オフライン）
 - 録音: sounddevice / 貼り付け: pyperclip + keyboard（Ctrl+V, Enter）
 - フィラー除去: 自作の単語リスト（「、区切りでフィラーだけの節」を丸ごと削除する方式）

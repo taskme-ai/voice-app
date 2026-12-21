@@ -60,10 +60,10 @@ QUIT_HOTKEY = "ctrl+alt+q"
 BEAM_SIZE = 1
 
 # ===== 文字起こしエンジンの切り替え（2026-12-17 追加）=====
-# "whisper"（既定・これまでどおり）/ "haas"（日本語専用・短い発話が速い見込み）
+# "haas"（既定・日本語専用で速い）/ "whisper"（予備・これまでの書記）
 # 環境変数 VOICE_ENGINE があればそちらが優先。Haas が読み込めない・失敗したときは
 # 自動で Whisper に戻る（ログと通知で知らせる）。
-ENGINE = os.environ.get("VOICE_ENGINE", "whisper").strip().lower()
+ENGINE = os.environ.get("VOICE_ENGINE", "haas").strip().lower()
 # Haas の置き場所（haas.py / packing.py / 重みファイルがあるフォルダ）
 # Haas-ja-v1.5（4bit版）の置き場所
 HAAS_DIR = os.environ.get("HAAS_DIR", r"C:\AI\models\haas-ja\v15")

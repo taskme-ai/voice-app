@@ -5,8 +5,8 @@
 どちらも transcribe(audio) -> str の同じ形で呼べる:
   audio = 16kHz・モノラル・float32 の numpy 配列（-1.0〜1.0）
 
-  WhisperEngine : これまでどおりの faster-whisper（既定）
-  HaasEngine    : 日本語専用の Haas-ja-v1.5（4bit版。30秒のコマに縛られない）
+  HaasEngine    : 日本語専用の Haas-ja-v1.5（4bit版。既定。30秒のコマに縛られない）
+  WhisperEngine : faster-whisper（Haas が使えないときの予備）
 
 モデルは作ったときに1回だけ読み込み、あとは使い回す（常駐）。
 選ばれた方しか読み込まないので、使わない方のメモリは食わない。
