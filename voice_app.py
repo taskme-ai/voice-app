@@ -388,7 +388,16 @@ class FloatingMic:
 
 def start_engine(app):
     """別スレッド: モデル読み込み → 常時待機ループ。"""
-    hf = HandsFree()
+    try:
+        hf = HandsFree()
+    except Exception as e:
+        # 読み込み中のまま固まらないよう、理由を知らせて終了する
+        print(f"起動できませんでした: {e}")
+        ctypes.windll.user32.MessageBoxW(
+            0, f"音声入力を起動できませんでした。\n\n理由: {e}\n\n"
+               "モデルの入れ方は README の「モデル」の手順を見てください。",
+            "音声入力", 0x10)
+        os._exit(1)
     hf.on_state = lambda s: ui_state.__setitem__(0, s)
     hf.on_device = lambda n: ui_device.__setitem__(0, _pretty_name(n))
     # Haas→Whisperへの自動切替などを知らせる（音声入力の邪魔をしないよう別スレッドで出す）

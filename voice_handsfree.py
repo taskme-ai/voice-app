@@ -151,6 +151,7 @@ class HandsFree:
         self._pending_notice = None
         self.engine = None
         self.extra_corrections = {}
+        haas_error = None
         if ENGINE == "haas":
             try:
                 t0 = time.time()
@@ -162,14 +163,26 @@ class HandsFree:
                         self.extra_corrections = json.load(f)
             except Exception as e:
                 self.engine = None
+                haas_error = e
                 self._pending_notice = f"Haas を読み込めなかったため Whisper で動きます。\n理由: {e}"
                 print(f"  Haas 読み込み失敗 → Whisper に切り替えます: {e}")
         elif ENGINE != "whisper":
             print(f"  VOICE_ENGINE='{ENGINE}' は不明なので Whisper を使います")
         if self.engine is None:
-            self._load_whisper()
+            try:
+                self._load_whisper()
+            except Exception as e:
+                if haas_error is None:
+                    raise
+                # Haas も予備の Whisper も使えない。両方の理由を伝える
+                raise RuntimeError(f"Haas を読み込めませんでした（{haas_error}）。\n{e}") from e
         print("Vosk（合言葉・コマンド）読み込み中...")
-        self.vmodel = Model(VOSK_MODEL_PATH)
+        try:
+            self.vmodel = Model(VOSK_MODEL_PATH)
+        except Exception as exc:
+            raise FileNotFoundError(
+                f"Vosk の日本語モデルを読み込めません（{VOSK_MODEL_PATH}）。"
+                "download_models.py を実行してください。") from exc
         grammar = json.dumps([WAKE_WORD, CMD_SEND, CMD_STOP, "[unk]"], ensure_ascii=False)
         self.rec = KaldiRecognizer(self.vmodel, SAMPLE_RATE, grammar)
         # 単語ごとの時刻も返させる。コマンド語を「言い始めた時刻」で音声を切るのに使う
@@ -232,7 +245,7 @@ class HandsFree:
 
     def _load_whisper(self):
         t0 = time.time()
-        print(f"Whisper（{WHISPER_MODEL}）読み込み中... 初回はダウンロードに時間がかかります")
+        print(f"Whisper（{WHISPER_MODEL}）読み込み中...")
         self.engine = WhisperEngine(WHISPER_MODEL, COMPUTE_TYPE, LANGUAGE, BEAM_SIZE)
         self.extra_corrections = {}
         print(f"  Whisper 読み込み完了（{time.time() - t0:.1f}秒）")
@@ -256,8 +269,15 @@ class HandsFree:
                 raise
             # Haas が失敗したら Whisper に切り替えて、同じ区切りをやり直す
             print(f"  Haas 文字起こし失敗 → Whisper に切り替えます: {e}")
-            self.engine = None
-            self._load_whisper()
+            haas = self.engine
+            try:
+                self._load_whisper()
+            except Exception as e2:
+                # 予備の Whisper が入っていない。Haas のまま続け、この区切りは飛ばす
+                self.engine = haas
+                self._notify(f"Haas でエラーが出たため、この部分は文字にできませんでした。\n"
+                             f"理由: {e}\n{e2}")
+                raise
             self._notify(f"Haas でエラーが出たため Whisper に切り替えました。\n理由: {e}")
             return self.engine.transcribe(audio)
 

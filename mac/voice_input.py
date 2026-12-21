@@ -207,8 +207,14 @@ def toggle():
 def main():
     global model
     platform_mac.prepare_keyboard()
-    print(f"音声認識モデル（{MODEL_SIZE}）を読み込み中... 初回はダウンロードに時間がかかります")
-    model = WhisperModel(MODEL_SIZE, device="cpu", compute_type=COMPUTE_TYPE)
+    print(f"音声認識モデル（{MODEL_SIZE}）を読み込み中...")
+    try:
+        # PC内の保存済みモデルだけを使う（起動中にダウンロードしない）
+        model = WhisperModel(MODEL_SIZE, device="cpu", compute_type=COMPUTE_TYPE,
+                             local_files_only=True)
+    except Exception:
+        print(f"モデル（{MODEL_SIZE}）が入っていません。download_models.py --hotkey を実行してください。")
+        return
     print("準備完了。")
     print(f"  {HOTKEY.upper()}      : 録音 開始/停止")
     print(f"  {QUIT_HOTKEY.upper()}: 終了（効かない場合はこのウィンドウを閉じてください）")

@@ -220,25 +220,32 @@ class HaasEngine:
 
 
 class HandsFree:
-    def _load_whisper(self, offline=False):
-        print(f"Whisper（{WHISPER_MODEL}）読み込み中... 初回はダウンロードに時間がかかります")
+    def _load_whisper(self):
+        print(f"Whisper（{WHISPER_MODEL}）読み込み中...")
         try:
-            # まずPC内の保存済みモデルを使う（ネット接続を待たない＝起動が速く固まらない）
+            # PC内の保存済みモデルだけを使う（アプリは起動中にダウンロードしない）
             self.whisper = WhisperModel(
                 WHISPER_MODEL, device="cpu", compute_type=COMPUTE_TYPE,
                 local_files_only=True,
             )
-        except Exception:
-            if offline:
-                raise
-            # 保存済みがない（初回など）ときだけダウンロードする
-            print("保存済みモデルが見つからないためダウンロードします...")
-            self.whisper = WhisperModel(WHISPER_MODEL, device="cpu", compute_type=COMPUTE_TYPE)
+        except Exception as exc:
+            raise RuntimeError(
+                "予備の Whisper が入っていません。"
+                "入れるには download_models.py --whisper を実行してください。") from exc
 
     def _fallback(self, reason):
-        self.haas = None
         print("Haas失敗:", reason, flush=True)
-        self._load_whisper(offline=True)
+        try:
+            self._load_whisper()
+        except Exception as exc:
+            if self.haas is not None:
+                # 口述の途中で失敗した。Whisper が無いので Haas のまま続け、この区切りは飛ばす
+                platform_mac.message_box(
+                    f"Haasでエラーが出たため、この部分は文字にできませんでした。\n理由: {reason}\n{exc}")
+                raise
+            # 起動時: Haas も予備の Whisper も使えない
+            raise RuntimeError(f"Haasを読み込めませんでした（{reason}）。\n{exc}") from exc
+        self.haas = None
         platform_mac.message_box("Haasを使用できないためWhisperに切り替えました。")
 
     def _load_engine(self):
@@ -257,7 +264,12 @@ class HandsFree:
     def __init__(self):
         self._load_engine()
         print("Vosk（合言葉・コマンド）読み込み中...")
-        self.vmodel = Model(VOSK_MODEL_PATH)
+        try:
+            self.vmodel = Model(VOSK_MODEL_PATH)
+        except Exception as exc:
+            raise FileNotFoundError(
+                f"Vosk の日本語モデルを読み込めません（{VOSK_MODEL_PATH}）。"
+                "download_models.py を実行してください。") from exc
         grammar = json.dumps([WAKE_WORD, CMD_SEND, CMD_STOP, "[unk]"], ensure_ascii=False)
         self.rec = KaldiRecognizer(self.vmodel, SAMPLE_RATE, grammar)
 

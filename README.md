@@ -13,11 +13,11 @@
 
 | モード | 起動 | 操作 |
 |---|---|---|
-| **ハンズフリー（通常）** | デスクトップの「音声入力」アイコンをダブルクリック | 画面右上に小さなバー。「ボイス」で開始、話して「エンター」でEnter、「ストップ」で待機へ |
-| ハンズフリー（デバッグ用） | `run_handsfree.bat` | 上と同じ動作。黒い窓に動作ログが出る |
-| ホットキー | `run.bat` | キーを押して録音、もう一度押して停止→貼り付け |
+| **ハンズフリー（通常）** | デスクトップの「音声入力」アイコンをダブルクリック（Windows版・Mac版とも。作り方は各セットアップの「起動」） | 画面右上に小さなバー。「ボイス」（Mac版は「デシベル」）で開始、話して「エンター」でEnter、「ストップ」で待機へ |
+| ハンズフリー（デバッグ用） | Windows版は `run_handsfree.bat`、Mac版はターミナルから起動 | 上と同じ動作。動作ログが画面に出る |
+| ホットキー | `run.bat`（Windows版） | キーを押して録音、もう一度押して停止→貼り付け |
 
-文字起こしは **Haas-ja-v1.5**（日本語専用・速い）が標準です。Haas が使えないときは、自動で Whisper に切り替わります。
+文字起こしは **Haas-ja-v1.5**（日本語専用・速い）が標準です。予備の Whisper を入れておくと、Haas が使えないときに自動で切り替わります。
 
 ---
 
@@ -35,10 +35,11 @@ https://github.com/taskme-ai/voice-app
 2. 何かを入れる前に、PCの状態を確認して報告する（OS、Pythonの有無と版、空き容量）
 3. インストール・ダウンロード・設定変更の前に、何をどこから取ってどこに入れるかを一覧で見せて、私のOKを待つ
 4. 部品はこのフォルダの仮想環境（.venv）だけに入れ、PC全体の設定は変えない
-5. モデルはREADMEに書かれた配布元からだけ取得し、SHA-256の照合が書かれていれば必ず照合する
+5. モデルはREADMEの手順どおり download_models.py で取得する（配布元からの取得と照合はスクリプトが行う）。予備の Whisper を入れるかは私に聞く
 6. セキュリティ機能を無効にする操作はしない。必要そうなら止めて私に聞く
 7. Macのマイク・アクセシビリティなどの許可は私が自分で行うので、必要な項目だけ教える
 8. 最後に起動して、動いたかどうかと、うまくいかなかった点を報告する
+9. 合言葉・コマンド語を変えたい場合は、導入の最後に私に聞いて、READMEの「合言葉・コマンド語を変える」に沿って変える
 ```
 
 ### AIエージェント向けのルール
@@ -46,15 +47,17 @@ https://github.com/taskme-ai/voice-app
 このREADMEを読んで導入を手伝うAIは、次を守ってください。
 
 1. 最初にOSを判定し、Windowsなら「セットアップ（Windows版）」、macOSなら「セットアップ（Mac版）」だけを実行する。両方を混ぜない
-2. 実行前に確認して報告する：OSと版、Python（Windowsは `python --version`、Macは `python3.12 --version`）、空き容量（部品とモデルで数GB。Whisperのモデルだけで約1.6GB）
+2. 実行前に確認して報告する：OSと版、Python（Windowsは `python --version`、Macは `python3.12 --version`）、空き容量（部品とモデルで数GB。予備の Whisper も入れるなら、さらに約1.6GB）
 3. インストール・ダウンロード・環境変数の設定・ショートカット作成の前に、内容（何を・どこから・どこへ）を一覧にして、利用者の許可を取る
 4. Pythonの部品は仮想環境（Windowsはリポジトリ直下の `.venv`、Macは `mac/.venv`）にだけ入れる。グローバル環境や `pip install --user` には入れない
-5. モデルはこのREADMEに書かれた配布元からだけ取得する。Haasの重みは SHA-256 を照合し、一致しなければ使わずに報告する
+5. モデルは `download_models.py` で取得する（Windowsはリポジトリ直下で、Macは `mac/` の中で `../download_models.py` を実行）。手作業のダウンロードや別の配布元は使わない。スクリプトが SHA-256 の不一致などで止まったら、そのまま利用者に報告する。予備の Whisper（`--whisper`、約1.6GB）を入れるかは、利用者に聞いてから決める
 6. WindowsのPyTorchは `requirements-haas.txt` の版（2.11.0）から上げない（理由は「設定」の注記）
 7. Windowsのスマート アプリ コントロール、ウイルス対策、macOSのGatekeeperなど、セキュリティ機能を無効にする操作はしない。ブロックされたら止めて利用者に報告する
-8. macOSの許可（マイク・アクセシビリティ・入力監視）は利用者が自分で設定する。AIは必要な項目を伝えるだけにする
+8. macOSの許可（マイク・アクセシビリティ・入力監視）は利用者が自分で設定する。AIは必要な項目を伝えるだけにする。「システムとアプリの保護の上書き」のような広い保護の警告が出たら、AIは許可を勧めも止めもせず、README の「広い保護の警告が出たとき」を示して、利用者の判断を待つ
 9. 最後に起動を確認する。ログ（Windowsはリポジトリ直下の `voice.log`、Macは `mac/voice.log`）にエラーがないことを見て、画面右上のバーが「待機中」になったかを利用者に確認してもらう
-10. 完了したら、入れたもの・置いた場所・起動の結果・うまくいかなかった点を報告する
+10. 合言葉・コマンド語を変えるときは、「合言葉・コマンド語を変える」の手順どおり2か所をそろえて変える。変更前と変更後の値を利用者に見せて、OKをもらってから書き換える
+11. Macでデスクトップのアイコンを作るときは、`mac/build_mac_app.sh` を使う。実行前に、作る場所（`~/Applications/音声入力.app` とデスクトップ）と、覚えさせるフォルダを利用者に見せてOKをもらう。同名のアプリがあって止まったときは、消さずに利用者に報告する
+12. 完了したら、入れたもの・置いた場所・起動の結果・うまくいかなかった点を報告する
 
 ---
 
@@ -70,33 +73,28 @@ https://github.com/taskme-ai/voice-app
    .venv\Scripts\python.exe -m pip install -r requirements.txt
    .venv\Scripts\python.exe -m pip install -r requirements-haas.txt
    ```
-   2行目は Haas 用の部品（PyTorch 2.11.0 固定。上げないこと。理由は「設定」の注記）
-4. **モデル**
+   3行目は Haas 用の部品（PyTorch 2.11.0 固定。上げないこと。理由は「設定」の注記）
+4. **モデル**：同じフォルダで次を実行する。必須の Vosk と Haas を配布元から取得し、Haas は SHA-256 を照合する（合わなければ消して止まる）
+   ```
+   .venv\Scripts\python.exe download_models.py
+   ```
 
-   | モデル | 必須？ | 入れ方 |
+   | モデル | 必須？ | 取得 |
    |---|---|---|
-   | Vosk 日本語モデル（small-ja-0.22） | 必須（合図の聞き取り） | 手動。https://alphacephei.com/vosk/models/vosk-model-small-ja-0.22.zip を、`models\vosk-model-small-ja-0.22\` になるよう解凍する |
-   | Haas-ja-v1.5（4bit版） | 必須（文字起こしの標準） | 手動。下の「Haas の入れ方（Windows）」 |
-   | Whisper large-v3-turbo（faster-whisper用の変換版） | 予備（Haas が使えないとき） | 自動。Haas が使えなかったときだけダウンロードされる（約1.6GB） |
-   | Whisper small | ホットキー（`run.bat`）を使うときだけ | 自動。初回起動時にダウンロードされる |
+   | Vosk 日本語モデル（small-ja-0.22） | 必須（合図の聞き取り） | 上のコマンドで取得。置き場所は `models\vosk-model-small-ja-0.22\`（約50MB） |
+   | Haas-ja-v1.5（4bit版） | 必須（文字起こしの標準） | 上のコマンドで取得。置き場所は `C:\AI\models\haas-ja\v15`（約340MB） |
+   | Whisper large-v3-turbo（faster-whisper用の変換版） | 任意（Haas が使えないときの予備） | `download_models.py --whisper` を付けたときだけ取得（約1.6GB） |
+   | Whisper small | ホットキー（`run.bat`）を使うときだけ | `download_models.py --hotkey` を付けたときだけ取得 |
 
-5. **起動**：次でデスクトップに「音声入力」アイコンを作り、ダブルクリックする。画面右上のバーが「待機中」になれば完了。文字起こしは Haas で、使用中のエンジンはバーの「▼」で確認できる（Haas が読み込めなければ自動で Whisper に切り替わる）
+   - 通信するのは、このコマンドを実行したときだけです。アプリは起動中にダウンロードしません
+   - 予備の Whisper を入れないと、Haas が使えないときは、理由と直し方をメッセージで知らせて止まります
+   - 途中で止まったときは、もう一度同じコマンドを実行してください（取得済みのものは取り直しません）
+
+5. **起動**：次でデスクトップに「音声入力」アイコンを作り、ダブルクリックする。画面右上のバーが「待機中」になれば完了。文字起こしは Haas で、使用中のエンジンはバーの「▼」で確認できる（Haas が読み込めなければ、予備の Whisper が入っている場合だけ自動で切り替わる）
    ```
    powershell -ExecutionPolicy Bypass -File create_shortcut.ps1
    ```
    ログを見ながら確かめたいときは `run_handsfree.bat` で起動する（黒い窓と `voice.log` にログが出る）。
-
-### Haas の入れ方（Windows）
-
-1. 配布元から Haas のファイルを取得する。既定の置き場所は `C:\AI\models\haas-ja\v15`
-   ```
-   .venv\Scripts\python.exe -c "from huggingface_hub import hf_hub_download as d; [d('StudioYebisu-ship-it/Haas-ja-v1.5-Ternary-4bit', f, local_dir=r'C:\AI\models\haas-ja\v15') for f in ['haas.py','packing.py','fetch_data.py','LICENSE','NOTICE','output/haas-ja-q4.safetensors']]"
-   ```
-2. 重みファイルの SHA-256 を照合する。表示された値が `559901173f1b651fea2d6c776d3eef2b1b69a857b7a31cb7043a38c05c62443f` と一致しなければ使わない
-   ```
-   certutil -hashfile C:\AI\models\haas-ja\v15\output\haas-ja-q4.safetensors SHA256
-   ```
-3. 別の場所に置いた場合は、`voice_handsfree.py` 上部の `HAAS_DIR` の `C:\AI\models\haas-ja\v15` を、置いたフォルダに書き換える
 
 ---
 
@@ -113,12 +111,12 @@ https://github.com/taskme-ai/voice-app
 
 ## ハンズフリー（通常）
 
-1. デスクトップの **「音声入力」アイコン**をダブルクリック。画面右上に小さなバーが出る。
+1. デスクトップの **「音声入力」アイコン**をダブルクリック（Windows版・Mac版とも）。画面右上に小さなバーが出る。
    - **オレンジ「読み込み中」** → 起動準備（数秒）
    - **グレー「待機中」** → 準備完了
    - **赤「口述中」** → 録音中
 2. 文字を入れたいアプリ（Claude等）の入力欄をクリックしておく。
-3. **「ボイス」** と言う →「ピッ」で口述開始（バーが赤に）。
+3. **「ボイス」**（Mac版は **「デシベル」**）と言う →「ピッ」で口述開始（バーが赤に）。
    声の代わりにバーの **「▶開始」** を押しても同じ（待機中だけ緑で押せる）。
 4. 入れたい内容を話す。
 5. **「エンター」** と言う → 文字が入って **Enter**（Claudeに送信）。または
@@ -134,8 +132,8 @@ https://github.com/taskme-ai/voice-app
 > 「すでに起動しています」と出て、**動いている方のバーを画面右上に呼び戻します**。
 > バーが見当たらないときは、アイコンをもう一度ダブルクリックしてください。
 
-> マイクは起動時に**PC内蔵マイク（インテル スマート・サウンド）を自動選択**します。
-> 見つからないときはWindows既定のマイクを使います（▼のパネルから切り替え可）。
+> マイクは起動時に**PC内蔵マイクを自動選択**します（名前に `PREFERRED_MIC_WORDS` の言葉を含むマイク）。
+> 見つからないときはOSの既定のマイクを使います（▼のパネルから切り替え可）。
 
 > コマンド（ボイス/エンター/ストップ）は、**少し区切って単独で**言うと確実です。
 > 直前で一呼吸おくことで、コマンド語が本文に混ざらず、誤反応も防げます。
@@ -165,19 +163,19 @@ https://github.com/taskme-ai/voice-app
 | 設定 | 既定 | 説明 |
 |---|---|---|
 | `WHISPER_MODEL` | turbo（large-v3-turbo） | 本文の精度。速度優先なら `"small"`（約3.4倍速・誤変換は増える） |
-| `WAKE_WORD` / `CMD_SEND` / `CMD_STOP` | ボイス / エンター / ストップ | 合言葉・コマンド語 |
+| `WAKE_WORD` / `CMD_SEND` / `CMD_STOP` | ボイス / エンター / ストップ | 合言葉・コマンド語（変え方は下の「合言葉・コマンド語を変える」） |
 | `MAX_DICTATION_SEC` | `600` | 言い忘れ対策の最大録音秒数（10分） |
 | `BEAM_SIZE` | `1` | 答えを何通り試すか。`5` にすると1割遅くなるだけで出力は同じだった |
 | `SEG_MIN_SEC` / `SEG_MAX_SEC` | `25` / `29` | 先行文字起こしの区切り位置（下の「速度について」参照） |
 | `INPUT_DEVICE` | `None` | 使うマイクを固定したいとき番号を指定 |
-| `PREFERRED_MIC_WORDS` | スマート・サウンド 等 | 起動時に優先するマイクの名前（部分一致） |
-| `ENGINE`（環境変数 `VOICE_ENGINE`） | `haas` | 文字起こしエンジン。Haas-ja-v1.5（StudioYebisu さんの4bit版）を使う（失敗時は自動で Whisper に戻る）。`whisper` にすると最初から Whisper を使う |
+| `PREFERRED_MIC_WORDS` | 内蔵マイクの名前の一部 | 起動時に優先するマイクの名前（部分一致）。自分のマイクの名前に書き換えられる |
+| `ENGINE`（環境変数 `VOICE_ENGINE`） | `haas` | 文字起こしエンジン。Haas-ja-v1.5（StudioYebisu さんの4bit版）を使う（失敗時は、予備の Whisper が入っていれば自動で切り替わる）。`whisper` にすると最初から Whisper を使う |
 | `HAAS_DIR` / `HAAS_DEVICE` / `HAAS_THREADS` | `C:\AI\models\haas-ja\v15` / `cpu` / `4` | Haas の置き場所・計算装置・CPU数（環境変数でも指定可） |
 
-> **Haas の入れ方**: 配布元 `huggingface.co/StudioYebisu-ship-it/Haas-ja-v1.5-Ternary-4bit` から
-> `haas.py` `packing.py` `fetch_data.py` `LICENSE` `NOTICE` と `output/haas-ja-q4.safetensors`（4bit版）を、
-> `HAAS_DIR` で指定したフォルダに同じ並びで置く（`packing.py` が `fetch_data.py` を読むので3つとも必要）。
-> 重みファイルは、配布元のページに載っている SHA-256 と照合してから使う。
+> **Haas の取得**: `download_models.py` が、配布元 `huggingface.co/StudioYebisu-ship-it/Haas-ja-v1.5-Ternary-4bit` の
+> 2026-12-18 の版（固定）から `haas.py` `packing.py` `fetch_data.py` `LICENSE` `NOTICE` と `output/haas-ja-q4.safetensors`（4bit版）を取得し、
+> 重みファイルの SHA-256（`559901173f1b651fea2d6c776d3eef2b1b69a857b7a31cb7043a38c05c62443f`）を照合します。アプリも読み込むたびに照合します。
+> 置き場所を変えたいときは、環境変数 `HAAS_DIR` を設定してからスクリプトとアプリを起動するか、`voice_handsfree.py` の `HAAS_DIR` とスクリプトを同じ場所にそろえてください。
 > Haas のモデルとスクリプトはこのリポジトリに含めていません。各自で配布元から取得してください。
 
 > **Haas を使う前提**: `.venv\Scripts\python.exe -m pip install -r requirements-haas.txt`。
@@ -186,6 +184,86 @@ https://github.com/taskme-ai/voice-app
 > Whisper 側（ctranslate2）まで起動できなくなるので、`pip install -U` 等で上げないこと。
 > scipy も同じ理由でブロックされるが、アプリは16kHzで録音するので不要。
 > 誤変換の追加辞書は `haas_corrections.json`（任意）。
+
+## 合言葉・コマンド語を変える
+
+合言葉（口述を始める言葉）とコマンド語（文字を入れる言葉）は、好きな言葉に変えられます。
+
+**初期設定**
+
+| 役割 | 変数 | Windows版 | Mac版 |
+|---|---|---|---|
+| 口述を始める（合言葉） | `WAKE_WORD` | ボイス | デシベル |
+| 文字を入れて Enter | `CMD_SEND` | エンター | エンター |
+| 文字を入れて待機へ（Enterなし） | `CMD_STOP` | ストップ | ストップ |
+
+**選び方のコツ**
+
+- 普段の会話であまり使わない言葉にする。よく使う言葉だと、話の途中で反応してしまいます
+- 短くて言いやすい言葉にする
+- 1語にして、合図を聞き取る Vosk の辞書に載っている言葉を選ぶ（下の「辞書に載っているか確かめる」）
+
+**変える場所**
+
+Windows版は `voice_handsfree.py`、Mac版は `mac/voice_handsfree.py` です。どちらも次の2か所をそろえて変えます。
+
+1. 冒頭の設定 `WAKE_WORD` / `CMD_SEND` / `CMD_STOP`
+2. 文末に残ったコマンド語を消すリスト `_TRAIL_WORDS`。新しい言葉と、そのひらがな・英字の書き方を足します。古い言葉は消してかまいません
+
+片方だけ変えると、合言葉やコマンド語が本文に残ることがあります。
+
+例：「エンター」を「オッケー」に変える場合
+
+```python
+CMD_SEND = "オッケー"
+```
+
+```python
+_TRAIL_WORDS = [
+    "オッケー", "おっけー", "ok",
+    "ストップ", "すとっぷ", "stop",
+    # （以下はそのまま）
+]
+```
+
+> Mac版には、「エンター」の書き方の揺れ（「えんたー」「エンターキー」など）を消す `_SEND_SUFFIX` もあります。
+> これは「エンター」専用の予備なので、変えなくても動きます。新しい言葉は `_TRAIL_WORDS` で消えます。
+
+**辞書に載っているか確かめる**
+
+Vosk（vosk-model-small-ja-0.22）は、辞書にない言葉を渡されると、その言葉を無視します。
+エラーにはならず、言っても反応しないだけです。このときログには `Ignoring word missing in vocabulary: '（言葉）'` と出ます。
+
+変える前に、次のコマンドで確かめられます。書き方（カタカナ・ひらがな・漢字）も辞書と完全に同じにしてください。
+辞書に載っている必要があるのは `WAKE_WORD` / `CMD_SEND` / `CMD_STOP` の3つだけです（`_TRAIL_WORDS` は不要）。
+
+Windows（リポジトリ直下で実行。`True` なら載っている）
+
+```
+.venv\Scripts\python.exe -c "w='オッケー'; print(any(l.split()[0]==w for l in open(r'models\vosk-model-small-ja-0.22\graph\words.txt',encoding='utf-8')))"
+```
+
+Mac（`mac/` の中で実行。`1` なら載っている、`0` なら載っていない）
+
+```
+grep -c "^オッケー " models/vosk-model-small-ja-0.22/graph/words.txt
+```
+
+**画面とログの表示**
+
+- 画面右上のバーには、合言葉・コマンド語は出ません（ボタンは「▶開始」「✓出力」「■停止」）。直す必要はありません
+- ログ：Mac版は、すべて新しい言葉で出ます。Windows版は、待機に戻ったときの1行「○ 待機中...（『ボイス』で開始）」（`voice_handsfree.py` の `_to_standby` の中）だけ、初期の言葉のまま残ります。動作には影響しません。気になるときは、その行の「ボイス」を書き換えてください
+- コードの中の説明書き（コメント）と、このREADMEの使い方の説明は、初期の言葉のまま残ります。動作には影響しません
+
+**変えた後の確認**
+
+1. アプリを完全に終了して、起動し直す（設定は起動したときに読み込まれます）
+2. 待機中に新しい合言葉を言い、バーが赤の「口述中」になるか見る
+3. 少し話してから「文字を入れて Enter」の言葉を言い、文字が入って Enter が押されるか見る
+4. もう一度口述し、「待機へ」の言葉で文字が入って待機に戻るか見る
+5. 入った文字の最後に、コマンド語が残っていないか見る
+
+反応しないときは、ログに `Ignoring word missing in vocabulary` が出ていないか確認してください。
 
 ## 速度について（2026-09-11 実測）
 
@@ -236,12 +314,23 @@ Whisperは音声を30秒単位でしか処理できず、5秒の音声も残り�
 ## セットアップ（Mac版／`mac/` フォルダ）
 
 Mac版のコードは `mac/` フォルダにあります。操作はWindows版と同じで、合言葉だけ **「デシベル」** です。
-文字起こしは Haas-ja-v1.5（4bit版）が既定で、Haas が使えないときは自動で Whisper に切り替わります。
+文字起こしは Haas-ja-v1.5（4bit版）が既定で、予備の Whisper を入れておくと、Haas が使えないときに自動で切り替わります。
 
-確認した環境: Mac mini（Apple Silicon）、macOS 27.2.1、Python 3.12（画面表示に Tk を使います）
+確認した環境: Mac mini（Apple Silicon）、macOS 27.3、Python 3.12（画面表示に Tk を使います）。Intel Mac やほかの macOS の版では試していません。
+起動方法は、Swift で作るデスクトップのアイコン（下の「起動」）が正式です。
 
-1. **入手**：Windows版と同じく https://github.com/taskme-ai/voice-app から「Download ZIP」で取得して展開する。Mac版は中の `mac/` フォルダを使う
-2. **Python**：Python 3.12 を入れる（python.org の macOS 用インストーラーなら Tk も一緒に入る）
+**検証した範囲**（作者の Mac で、この README の手順どおりに新しく導入して確認）
+
+| 項目 | 結果 |
+|---|---|
+| 部品のインストール、Vosk の取得、Haas の取得と SHA-256 の照合 | 確認済み |
+| アイコンの作成と起動、マイクの接続、音声認識モデルの読み込み | 確認済み |
+| 自動テスト（7件） | 全部合格 |
+| 新しく作ったアイコンでの自動貼り付け | **未確認**（アクセシビリティを許可するときに広い保護の警告が出て、許可しなかったため。下の「許可の設定」） |
+| 普段使いのアイコン（同じ仕組みで以前作ったもの）での自動貼り付け | 動いている |
+
+1. **入手**：Windows版と同じく https://github.com/taskme-ai/voice-app から「Download ZIP」で取得して展開する。Mac版は中の `mac/` フォルダを使う。展開したフォルダは、「ダウンロード」「デスクトップ」「書類」ではなく、ホームフォルダの下（例: `~/Projects/voice-app`）に移しておく（この3つは Mac が特別に守っている場所で、アイコンから起動したときに追加の許可を求められることがあるため）
+2. **Python**：Python 3.12 を入れる（python.org の macOS 用インストーラーなら Tk も一緒に入る）。アイコンを作るのに、Apple の開発ツール（Command Line Tools）も使う。ターミナルで `xcrun swiftc --version` を実行して版が出れば入っている。出なければ `xcode-select --install` で入れる
 3. **部品**：ターミナルで展開したフォルダに移動し、次を実行する（部品は `mac/.venv` の中だけに入る）
 
 ```
@@ -253,31 +342,47 @@ python3.12 -m venv .venv
 
 `python3.12 -m tkinter` は Tk が使えるかの確認です。小さな窓が出たら閉じてかまいません。
 
-4. **モデル**：下の表の3つを用意する（Vosk・Haas は手動、Whisper は起動前に一度取得）。以下のコマンドは `mac/` の中で実行する
+4. **モデル**：`mac/` の中で次を実行する。Windows版と同じスクリプトで、必須の Vosk と Haas を取得し、Haas は SHA-256 を照合する
 
 ```
-# Vosk：https://alphacephei.com/vosk/models/vosk-model-small-ja-0.22.zip を mac/models/ に解凍する
-# Haas：配布元から取得
-.venv/bin/python -c "import os; from huggingface_hub import hf_hub_download as d; [d('StudioYebisu-ship-it/Haas-ja-v1.5-Ternary-4bit', f, local_dir=os.path.expanduser('~/AI/models/haas-ja-v1.5-q4')) for f in ['haas.py','packing.py','fetch_data.py','LICENSE','NOTICE','output/haas-ja-q4.safetensors']]"
-shasum -a 256 ~/AI/models/haas-ja-v1.5-q4/output/haas-ja-q4.safetensors
-# → 559901173f1b651fea2d6c776d3eef2b1b69a857b7a31cb7043a38c05c62443f と一致すること
-# Whisper：予備として一度取得しておく
-.venv/bin/python -c "from faster_whisper import WhisperModel; WhisperModel('deepdml/faster-whisper-large-v3-turbo-ct2')"
+.venv/bin/python ../download_models.py
 ```
+
+予備の Whisper（約1.6GB）も入れるときは `--whisper` を付けます。通信するのはこのコマンドのときだけで、アプリは起動中にダウンロードしません。
+途中で止まったときは、もう一度同じコマンドを実行してください（取得済みのものは取り直しません）。
 
 **モデルの置き場所**
 
 | モデル | 置き場所 | メモ |
 |---|---|---|
 | Vosk 日本語モデル（small-ja-0.22） | `mac/models/vosk-model-small-ja-0.22/` | Windows版と同じモデル |
-| Haas-ja-v1.5（4bit版） | `~/AI/models/haas-ja-v1.5-q4/`（環境変数 `HAAS_DIR` で変更可） | 配布元 `huggingface.co/StudioYebisu-ship-it/Haas-ja-v1.5-Ternary-4bit` から `haas.py` `packing.py` `fetch_data.py` `LICENSE` `NOTICE` と `output/haas-ja-q4.safetensors` を同じ並びで置く。読み込み前に SHA-256 を照合し、一致しなければ Whisper に切り替わる |
-| Whisper large-v3-turbo（faster-whisper用の変換版） | Hugging Face の通常のキャッシュ | Haas が失敗したときの予備。下の起動コマンドはオフライン指定なので、事前に一度取得しておく |
+| Haas-ja-v1.5（4bit版） | `~/AI/models/haas-ja-v1.5-q4/`（環境変数 `HAAS_DIR` で変更可） | スクリプトが配布元の固定した版から取得する。アプリも読み込む前に SHA-256 を照合し、一致しなければ使わない |
+| Whisper large-v3-turbo（faster-whisper用の変換版） | Hugging Face の通常のキャッシュ | 任意。`--whisper` で取得すると、Haas が失敗したときの予備になる。入れていないと、Haas が使えないときは理由を知らせて止まる |
 
-**起動**（5. `mac/` の中で実行。バーが「待機中」になれば完了）
+**起動**（5.）
+
+まず、ターミナルで動くことを確かめます（`mac/` の中で実行）。画面右上のバーが「待機中」になれば大丈夫です。確かめたら、バーの「✕ 終了」で閉じます。
 
 ```
 HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 .venv/bin/python voice_app.py
 ```
+
+次に、デスクトップのアイコンを作ります（初回のみ）。`mac/` の中で次を実行します。
+
+```
+/bin/zsh ./build_mac_app.sh
+```
+
+- `~/Applications/音声入力.app` ができて、デスクトップに「音声入力」が置かれます（本体への入口です）
+- アプリは、このとき `mac/` フォルダがあった場所を覚えます。後でフォルダを移動したら、古い「音声入力」（`~/Applications` とデスクトップの2つ）をゴミ箱に入れてから、もう一度実行してください
+- 同じ名前のアプリがすでにあると、上書きせずに止まります
+- 署名は自分のMacの中だけで通じるもの（アドホック署名）です。Apple の審査を通った配布物ではありません
+
+デスクトップの「音声入力」をダブルクリックします。最初にマイクの許可を聞かれるので許可し、続けてアクセシビリティの許可（下の「許可の設定」）をします。許可したら、バーの「✕ 終了」で一度閉じて、アイコンから起動し直します。画面右上のバーが「待機中」になれば完了です。
+
+> アイコンの中身：小さな起動プログラム（`launcher.swift`）が、マイクの許可を確かめ、モデル配布元への通信と利用情報の送信を止める設定をしてから、バー付きの本体（`voice_app.py`）を起動します。
+> ターミナルでの起動は、動作確認やうまくいかないときの原因調べに使います。
+> 新しく作ったアイコンでの自動貼り付けは未確認です（上の「検証した範囲」）。
 
 **主な環境変数**
 
@@ -291,11 +396,26 @@ HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 .venv/bin/python voice_app.py
 
 **許可の設定**（「システム設定」→「プライバシーとセキュリティ」）
 
-| 症状 | 確認する項目 |
-|---|---|
-| 音が入らない | マイク |
-| 文字が入らない | アクセシビリティ |
-| 終了のショートカットが効かない | 入力監視 |
+許可する相手は、実際に起動したものです。アイコンから起動したなら作った「音声入力」、ターミナルから起動したならターミナルを許可します。
+アイコンを作り直したときは、許可も付け直しが必要になることがあります。
+
+| 許可 | 必要か | 症状 |
+|---|---|---|
+| マイク | 必須 | 音が入らない |
+| アクセシビリティ | 必須（Command+V と Enter を自動で押すため） | 文字が入らない |
+| 入力監視 | 任意（終了のショートカット Ctrl+Option+Q を使うときだけ） | 終了のショートカットが効かない。バーの「✕ 終了」はいつでも使える |
+
+フルディスクアクセスや画面収録は要りません。
+
+**広い保護の警告が出たとき**
+
+作者の Mac（macOS 27.3）では、新しく作ったアイコンにアクセシビリティを許可しようとすると、macOS から広い範囲のデータ保護に関する警告（「システムとアプリの保護の上書き」など）が出ました。
+
+- この保護を外して許可するかどうかは、利用者の判断に任せます。この README は、許可を勧めることも止めることもしません。警告の内容をよく読んで決めてください
+- 許可しない場合、自動貼り付け（Command+V と Enter）は使えません。手動でコピーする方式はありません
+- 作者は許可せずに検証を止めたので、許可した場合の動きは確かめていません
+
+はじめて試すときは、メールやチャットではなく、空のテキストエディット書類で試すと安心です（「エンター」は Enter も押すため、チャットでは送信になります）。
 
 動作ログは `mac/voice.log` に出ます（git の管理外）。Windows版と同じく、話した内容も記録されます（PCの中だけ）。
 

@@ -12,6 +12,7 @@
 選ばれた方しか読み込まないので、使わない方のメモリは食わない。
 どちらもPC内で完結し、外部へは何も送らない。
 """
+import hashlib
 import os
 import sys
 
@@ -24,13 +25,13 @@ class WhisperEngine:
         self.language = language
         self.beam_size = beam_size
         try:
-            # まずPC内の保存済みモデルを使う（ネット接続を待たない＝起動が速く固まらない）
+            # PC内の保存済みモデルだけを使う（アプリは起動中にダウンロードしない）
             self.model = WhisperModel(model, device="cpu", compute_type=compute_type,
                                       local_files_only=True)
-        except Exception:
-            # 保存済みがない（初回など）ときだけダウンロードする
-            print("保存済みモデルが見つからないためダウンロードします...")
-            self.model = WhisperModel(model, device="cpu", compute_type=compute_type)
+        except Exception as e:
+            raise RuntimeError(
+                "予備の Whisper が入っていません。"
+                "入れるには download_models.py --whisper を実行してください。") from e
 
     def transcribe(self, audio):
         segments, _ = self.model.transcribe(
@@ -41,12 +42,21 @@ class WhisperEngine:
 
 class HaasEngine:
     name = "haas"
-    # 置き場所の中で最初に見つかった重みを使う。v1.5 は output\ の下にあり、
-    # 精度の高い4bit版を優先（読み込み時に展開されるので、速さとメモリは三値版と同じ）
-    WEIGHTS = ["output/haas-ja-q4.safetensors", "output/haas-ja-ternary.safetensors",
-               "haas-ja-ternary.safetensors"]
+    # 4bit版の重み。配布元に載っている SHA-256 と一致しなければ使わない
+    WEIGHTS = "output/haas-ja-q4.safetensors"
+    SHA256 = "559901173f1b651fea2d6c776d3eef2b1b69a857b7a31cb7043a38c05c62443f"
 
     def __init__(self, haas_dir, device="cpu", threads=4):
+        path = os.path.join(haas_dir, self.WEIGHTS)
+        if not os.path.exists(path):
+            raise FileNotFoundError(
+                f"Haas の重みが見つかりません（{path}）。download_models.py を実行してください。")
+        digest = hashlib.sha256()
+        with open(path, "rb") as f:
+            for block in iter(lambda: f.read(1 << 20), b""):
+                digest.update(block)
+        if digest.hexdigest() != self.SHA256:
+            raise ValueError("Haas の重みの SHA-256 が一致しません。download_models.py で取り直してください。")
         # haas.py / packing.py は書き換えずに、そのフォルダから読み込む
         if haas_dir not in sys.path:
             sys.path.insert(0, haas_dir)
@@ -55,9 +65,7 @@ class HaasEngine:
         self.torch = torch
         self.segments = segments
         torch.set_num_threads(threads)
-        path = next((p for p in (os.path.join(haas_dir, w) for w in self.WEIGHTS)
-                     if os.path.exists(p)), os.path.join(haas_dir, self.WEIGHTS[-1]))
-        self.weights = os.path.relpath(path, haas_dir)
+        self.weights = self.WEIGHTS
         try:
             self.model = Haas.load(path, device=device, dtype=inference_dtype(device))
             self.device = device
